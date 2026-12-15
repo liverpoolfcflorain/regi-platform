@@ -2,13 +2,13 @@ const API_URL = import.meta.env.VITE_ACMUN_API_URL + "/api";
 
 const COMMITTEE_OPTIONS = [
     "United Nations Security Council (UNSC)",
-    "Bashar Al Assad's Cabinet (CRISIS)",
-    "The Roman Consulate (RC)",
-    "The Paris Peace Conference (PPC)",
-    "The Sovereign Soviet Assembly (SSA)",
-    "The Joint International Tribunal (JIT)",
-    "United Nations Human Rights Committee (UNHRC)",
-    "United Nations Office on Drugs and Crime (UNODC)",
+    "Disarmament and International Security Committee (DISEC)",
+    "La Cosa Nostra (LCN)",
+    "Council of the Iron Throne (CITH)",
+    "Trump's Board of Peace (TBOP)",
+    "Special Political and Decolonization Committee (SPECPOL)",
+    "United Nations High Commissioner for Refugees (UNHCR)",
+    "North Atlantic Treaty Organization (NATO)",
     "Social, Humanitarian and Cultural Committee (SOCHUM)",
     "Pakistan National Assembly (PNA)"
 ];
