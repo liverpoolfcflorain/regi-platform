@@ -5,45 +5,44 @@
 
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>ACMUN Admin</title>
 
     <style>
-
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
+
         :root {
-    --blue: #004a6f;
-    --blue-dark: #002f47;
-    --black: #111111;
+            --blue: #004a6f;
+            --blue-dark: #002f47;
+            --black: #111111;
 
-    /* Lighter, more elegant gold */
-    --gold: #d8b56a;
-    --gold-light: #efd28c;
+            /* Lighter, more elegant gold */
+            --gold: #d8b56a;
+            --gold-light: #efd28c;
 
-    --cream: #f5f0e6;
-    --white: #ffffff;
+            --cream: #f5f0e6;
+            --white: #ffffff;
 
-    --text: #1d1d1d;
-    --muted: #777777;
-    --border: #d8d8d8;
-    --primary: #004a6f;
-    --primary-dark: #002f47;
-}
+            --text: #1d1d1d;
+            --muted: #777777;
+            --border: #d8d8d8;
+            --primary: #004a6f;
+            --primary-dark: #002f47;
+        }
+
         body {
             font-family:
                 Arial,
                 Helvetica,
                 sans-serif;
 
-                background: var(--cream);
-                color: var(--text);
+            background: var(--cream);
+            color: var(--text);
 
             min-height: 100vh;
         }
@@ -90,7 +89,7 @@
             height: 42px;
 
             border:
-                1px solid rgba(255,255,255,.8);
+                1px solid rgba(255, 255, 255, .8);
 
             border-radius: 50%;
 
@@ -187,8 +186,7 @@
             padding: 22px;
 
             box-shadow:
-                0 1px 3px
-                rgba(0,0,0,.1);
+                0 1px 3px rgba(0, 0, 0, .1);
         }
 
         .stat-label {
@@ -222,8 +220,7 @@
             margin-bottom: 20px;
 
             box-shadow:
-                0 1px 3px
-                rgba(0,0,0,.1);
+                0 1px 3px rgba(0, 0, 0, .1);
         }
 
         .search {
@@ -257,229 +254,215 @@
         /* ==============================
            TEAM GRID
         ============================== */
-/* =========================================
+        /* =========================================
    REGISTERED TEAMS - COLUMN SHEET
 ========================================= */
 
-#teamGrid {
+        #teamGrid {
 
-width: 100%;
+            width: 100%;
 
-display: flex;
+            display: flex;
 
-flex-direction: column;
+            flex-direction: column;
 
-gap: 2px;
+            gap: 2px;
 
-}
+        }
 
 
-/* COLUMN HEADINGS */
+        /* COLUMN HEADINGS */
 
-.team-table-header {
+        .team-table-header {
 
-display: grid;
+            display: grid;
 
-grid-template-columns:
-    55px
-    1.5fr
-    1.5fr
-    100px
-    1.3fr
-    100px
-    110px
-    130px;
+            grid-template-columns:
+                55px 1.5fr 1.5fr 100px 1.3fr 100px 110px 130px;
 
-align-items: center;
+            align-items: center;
 
-padding: 0 20px;
+            padding: 0 20px;
 
-min-height: 42px;
+            min-height: 42px;
 
-color: #777;
+            color: #777;
 
-font-size: 10px;
+            font-size: 10px;
 
-font-weight: 700;
+            font-weight: 700;
 
-text-transform: uppercase;
-background-color: black;
-letter-spacing: 0.8px;
+            text-transform: uppercase;
+            background-color: black;
+            letter-spacing: 0.8px;
 
-}
+        }
 
 
-/* TEAM ROW */
+        /* TEAM ROW */
 
-.team-card {
+        .team-card {
 
-display: grid;
+            display: grid;
 
-grid-template-columns:
-    55px
-    1.5fr
-    1.5fr
-    100px
-    1.3fr
-    100px
-    110px
-    130px;
+            grid-template-columns:
+                55px 1.5fr 1.5fr 100px 1.3fr 100px 110px 130px;
 
-align-items: center;
+            align-items: center;
 
-width: 100%;
+            width: 100%;
 
-min-height: 35px;
+            min-height: 35px;
 
-padding: 0 20px;
+            padding: 0 20px;
 
-    background: var(--muted);
-    border: 1px solid rgba(0, 74, 111, 0.18);
-    border-left: 4px solid var(--gold);
+            background: var(--muted);
+            border: 1px solid rgba(0, 74, 111, 0.18);
+            border-left: 4px solid var(--gold);
 
-border-radius: 4px;
+            border-radius: 4px;
 
-cursor: pointer;
+            cursor: pointer;
 
-transition:
-    background 0.2s ease,
-    transform 0.2s ease,
-    border-color 0.2s ease;
+            transition:
+                background 0.2s ease,
+                transform 0.2s ease,
+                border-color 0.2s ease;
 
-}
+        }
 
 
-.team-card:hover {
+        .team-card:hover {
 
-background: #f7fafc;
+            background: #f7fafc;
 
-border-color: #004a6f;
+            border-color: #004a6f;
 
-}
+        }
 
 
-/* INDEX */
+        /* INDEX */
 
-.team-index {
+        .team-index {
 
-font-size: 12px;
+            font-size: 12px;
 
-font-weight: 700;
+            font-weight: 700;
 
-color: #004a6f;
+            color: #004a6f;
 
-}
+        }
 
 
-/* ALL DATA COLUMNS */
+        /* ALL DATA COLUMNS */
 
-.team-column {
+        .team-column {
 
-min-width: 0;
+            min-width: 0;
 
-padding-right: 15px;
+            padding-right: 15px;
 
-font-size: 13px;
+            font-size: 13px;
 
-color: #555;
+            color: #555;
 
-white-space: nowrap;
+            white-space: nowrap;
 
-overflow: hidden;
+            overflow: hidden;
 
-text-overflow: ellipsis;
+            text-overflow: ellipsis;
 
-}
+        }
 
 
-/* DELEGATION NAME */
+        /* DELEGATION NAME */
 
-.team-delegation {
+        .team-delegation {
 
-color: #202124;
+            color: #202124;
 
-font-weight: 600;
+            font-weight: 600;
 
-}
+        }
 
 
-/* INSTITUTION */
+        /* INSTITUTION */
 
-.team-institution {
+        .team-institution {
 
-color: #555;
+            color: #555;
 
-}
+        }
 
 
-/* HEAD DELEGATE */
+        /* HEAD DELEGATE */
 
-.team-head {
+        .team-head {
 
-color: #444;
+            color: #444;
 
-}
+        }
 
 
-/* PAYMENT */
+        /* PAYMENT */
 
-.team-payment {
+        .team-payment {
 
-font-weight: 600;
+            font-weight: 600;
 
-color: #004a6f;
+            color: #004a6f;
 
-}
+        }
 
 
-/* DATE */
+        /* DATE */
 
-.team-date {
+        .team-date {
 
-font-size: 12px;
+            font-size: 12px;
 
-color: #777;
+            color: #777;
 
-}
+        }
 
 
-/* STATUS */
+        /* STATUS */
 
-.status {
+        .status {
 
-display: inline-flex;
+            display: inline-flex;
 
-align-items: center;
+            align-items: center;
 
-justify-content: center;
+            justify-content: center;
 
-padding: 5px 10px;
+            padding: 5px 10px;
 
-border-radius: 20px;
+            border-radius: 20px;
 
-font-size: 10px;
+            font-size: 10px;
 
-font-weight: 700;
+            font-weight: 700;
 
-}
+        }
 
 
-.status.pending {
+        .status.pending {
 
-background: #fff4d6;
+            background: #fff4d6;
 
-color: #9a6700;
+            color: #9a6700;
 
-}
+        }
 
 
-.status.completed {
+        .status.completed {
 
-background: #e4f5eb;
+            background: #e4f5eb;
 
-color: #18794e;
+            color: #18794e;
 
-}
+        }
 
         .info-label {
             color: var(--muted);
@@ -510,7 +493,7 @@ color: #18794e;
             inset: 0;
 
             background:
-                rgba(0,0,0,.45);
+                rgba(0, 0, 0, .45);
 
             z-index: 1000;
 
@@ -537,8 +520,7 @@ color: #18794e;
             overflow: hidden;
 
             box-shadow:
-                0 15px 50px
-                rgba(0,0,0,.25);
+                0 15px 50px rgba(0, 0, 0, .25);
         }
 
 
@@ -580,7 +562,7 @@ color: #18794e;
 
         .close {
             background:
-                rgba(255,255,255,.12);
+                rgba(255, 255, 255, .12);
 
             color: white;
 
@@ -676,8 +658,7 @@ color: #18794e;
                 var(--primary);
 
             box-shadow:
-                0 0 0 3px
-                rgba(0,74,111,.08);
+                0 0 0 3px rgba(0, 74, 111, .08);
         }
 
 
@@ -903,21 +884,21 @@ color: #18794e;
 
             @media (max-width: 900px) {
 
-#teamGrid {
+                #teamGrid {
 
-    overflow-x: auto;
+                    overflow-x: auto;
 
-}
+                }
 
 
-.team-table-header,
-.team-card {
+                .team-table-header,
+                .team-card {
 
-    min-width: 1000px;
+                    min-width: 1000px;
 
-}
+                }
 
-}
+            }
         }
 
         /* ==============================
@@ -951,7 +932,9 @@ color: #18794e;
             box-shadow: 0 2px 16px rgba(7, 59, 85, .12);
         }
 
-        .brand { gap: 13px; }
+        .brand {
+            gap: 13px;
+        }
 
         .brand-logo {
             width: 40px;
@@ -962,22 +945,35 @@ color: #18794e;
             letter-spacing: .6px;
         }
 
-        .brand h1 { font-size: 17px; letter-spacing: -.15px; }
-        .brand p { color: rgba(255,255,255,.7); }
+        .brand h1 {
+            font-size: 17px;
+            letter-spacing: -.15px;
+        }
+
+        .brand p {
+            color: rgba(255, 255, 255, .7);
+        }
 
         .dashboard {
             max-width: 1320px;
             padding: 42px clamp(16px, 4vw, 54px) 72px;
         }
 
-        .dashboard-header { margin-bottom: 28px; }
+        .dashboard-header {
+            margin-bottom: 28px;
+        }
+
         .dashboard-header h2 {
             color: #102f3d;
             font-size: clamp(26px, 3vw, 32px);
             font-weight: 700;
             letter-spacing: -.7px;
         }
-        .dashboard-header p { color: var(--muted); font-size: 14px; }
+
+        .dashboard-header p {
+            color: var(--muted);
+            font-size: 14px;
+        }
 
         .stats {
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1048,10 +1044,21 @@ color: #18794e;
             background-position: 14px center;
         }
 
-        .search::placeholder { color: #8a99a2; opacity: 1; }
-        .search:focus { background-color: #fff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11,85,120,.1); }
+        .search::placeholder {
+            color: #8a99a2;
+            opacity: 1;
+        }
 
-        #teamGrid { gap: 8px; margin-top: 18px; }
+        .search:focus {
+            background-color: #fff;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(11, 85, 120, .1);
+        }
+
+        #teamGrid {
+            gap: 8px;
+            margin-top: 18px;
+        }
 
         .team-table-header {
             min-height: 40px;
@@ -1080,42 +1087,510 @@ color: #18794e;
             box-shadow: 0 7px 18px rgba(20, 51, 67, .08);
         }
 
-        .team-index { color: var(--blue); font-size: 12px; }
-        .team-column { color: #60717b; font-size: 13px; }
-        .team-delegation { color: #173d50; font-weight: 700; }
-        .team-institution { color: #526670; }
-        .team-head { color: #60717b; }
-        .team-payment { color: var(--blue); }
+        .team-index {
+            color: var(--blue);
+            font-size: 12px;
+        }
 
-        .modal { background: rgba(8, 33, 45, .55); backdrop-filter: blur(3px); }
-        .modal-content { border: 1px solid rgba(255,255,255,.25); border-radius: 14px; box-shadow: 0 24px 70px rgba(4, 28, 40, .28); }
-        .modal-header { padding: 23px 28px; background: var(--blue-dark); }
-        .modal-header h2 { font-size: 20px; font-weight: 700; }
-        .close { transition: background .2s ease, transform .2s ease; }
-        .close:hover { background: rgba(255,255,255,.22); transform: rotate(90deg); }
-        .editor { padding: 30px; background: #f7f9fa; }
-        .section { margin-bottom: 28px; }
-        .section-title { color: #173d50; font-size: 14px; letter-spacing: .1px; border-bottom-color: var(--border); }
-        .field label { color: #71818a; }
-        .field input, .field select { background: #fff; border-color: #d8e3e8; }
-        .payment-box { background: #f1f7f9; border-color: #d4e5eb; }
-        .delegate-editor { background: #fff; border-color: var(--border); }
-        .modal-footer { padding: 18px 28px; background: #fff; }
-        .save-btn, .complete-btn, .payment-email-btn, .payment-completed-btn { transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
-        .save-btn:hover, .complete-btn:hover, .payment-email-btn:hover, .payment-completed-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(7, 59, 85, .16); }
+        .team-column {
+            color: #60717b;
+            font-size: 13px;
+        }
+
+        .team-delegation {
+            color: #173d50;
+            font-weight: 700;
+        }
+
+        .team-institution {
+            color: #526670;
+        }
+
+        .team-head {
+            color: #60717b;
+        }
+
+        .team-payment {
+            color: var(--blue);
+        }
+
+        .modal {
+            background: rgba(8, 33, 45, .55);
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-content {
+            border: 1px solid rgba(255, 255, 255, .25);
+            border-radius: 14px;
+            box-shadow: 0 24px 70px rgba(4, 28, 40, .28);
+        }
+
+        .modal-header {
+            padding: 23px 28px;
+            background: var(--blue-dark);
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .close {
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .close:hover {
+            background: rgba(255, 255, 255, .22);
+            transform: rotate(90deg);
+        }
+
+        .editor {
+            padding: 30px;
+            background: #f7f9fa;
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .section-title {
+            color: #173d50;
+            font-size: 14px;
+            letter-spacing: .1px;
+            border-bottom-color: var(--border);
+        }
+
+        .field label {
+            color: #71818a;
+        }
+
+        .field input,
+        .field select {
+            background: #fff;
+            border-color: #d8e3e8;
+        }
+
+        .payment-box {
+            background: #f1f7f9;
+            border-color: #d4e5eb;
+        }
+
+        .delegate-editor {
+            background: #fff;
+            border-color: var(--border);
+        }
+
+        .modal-footer {
+            padding: 18px 28px;
+            background: #fff;
+        }
+
+        .save-btn,
+        .complete-btn,
+        .payment-email-btn,
+        .payment-completed-btn {
+            transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+
+        .save-btn:hover,
+        .complete-btn:hover,
+        .payment-email-btn:hover,
+        .payment-completed-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 12px rgba(7, 59, 85, .16);
+        }
 
         @media (max-width: 900px) {
-            #teamGrid { overflow-x: auto; padding-bottom: 5px; }
-            .team-table-header, .team-card { min-width: 1000px; }
+            #teamGrid {
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+
+            .team-table-header,
+            .team-card {
+                min-width: 1000px;
+            }
         }
 
         @media (max-width: 600px) {
-            .stats { grid-template-columns: 1fr; }
-            .dashboard { padding-top: 30px; }
-            .editor { padding: 22px 18px; }
-            .modal-header, .modal-footer { padding-left: 20px; padding-right: 20px; }
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard {
+                padding-top: 30px;
+            }
+
+            .editor {
+                padding: 22px 18px;
+            }
+
+            .modal-header,
+            .modal-footer {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
         }
 
+
+        /* ==============================
+           EXCEL-STYLE SHEET (Team Information)
+        ============================== */
+        .sheet-wrap {
+            margin-top: 18px;
+            overflow: auto;
+            max-height: 72vh;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        table.sheet {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 1020px;
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .sheet thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: var(--blue-dark);
+            color: var(--gold-light);
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .6px;
+            text-transform: uppercase;
+            padding: 11px 12px;
+            border-right: 1px solid rgba(255, 255, 255, .14);
+            border-bottom: 2px solid var(--gold);
+            white-space: nowrap;
+        }
+
+        .sheet thead th.row-num-head {
+            text-align: center;
+            width: 44px;
+        }
+
+        .sheet tbody td {
+            padding: 9px 12px;
+            border-right: 1px solid #e3ebef;
+            border-bottom: 1px solid #e3ebef;
+            color: #526670;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 280px;
+        }
+
+        .sheet tbody td.row-num {
+            text-align: center;
+            background: #eef3f6;
+            color: #82919a;
+            font-weight: 700;
+            font-size: 12px;
+            width: 44px;
+        }
+
+        .sheet tbody tr:nth-child(even) td {
+            background: #f4f8fa;
+        }
+
+        .sheet tbody tr:nth-child(even) td.row-num {
+            background: #e6eef2;
+        }
+
+        .sheet tbody tr.team-row {
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        .sheet tbody tr.team-row:hover td {
+            background: #eef4f8;
+        }
+
+        .sheet tbody tr.team-row.selected td {
+            background: #fdf3d7 !important;
+        }
+
+        .sheet .cell-delegation {
+            color: #173d50;
+            font-weight: 700;
+        }
+
+        .sheet .cell-payment {
+            color: var(--blue);
+            font-weight: 700;
+        }
+
+        .sheet .cell-action {
+            color: var(--blue);
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .sheet-empty td {
+            text-align: center;
+            padding: 48px 12px !important;
+            color: var(--muted);
+        }
+
+        /* ==============================
+           ACCESS LEVEL BADGE / HEADER
+        ============================== */
+        .header-access {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .access-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(244, 223, 173, .65);
+            color: var(--gold-light);
+            background: rgba(255, 255, 255, .08);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .3px;
+            white-space: nowrap;
+        }
+
+        .access-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #7ee2a8;
+        }
+
+        .access-badge.level-2 .dot {
+            background: #ffd166;
+        }
+
+        .access-badge.level-1 .dot {
+            background: #9db4c0;
+        }
+
+        .demo-access {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, .75);
+        }
+
+        .demo-access select {
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .35);
+            border-radius: 6px;
+            padding: 5px 7px;
+            font-size: 12px;
+        }
+
+        .demo-access select option {
+            color: #111;
+        }
+
+        .export-btn {
+            background: #fff;
+            color: var(--blue-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .export-btn:hover {
+            border-color: var(--gold);
+        }
+
+        .toolbar-row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .toolbar-row .search {
+            flex: 1;
+        }
+
+        .access-note {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0;
+            flex-basis: 100%;
+        }
+
+        .access-note strong {
+            color: var(--blue-dark);
+        }
+
+        .editor.readonly .field input,
+        .editor.readonly .field select,
+        .editor.readonly .delegate-editor input {
+            background: #eef2f4;
+            color: #60717b;
+        }
+
+        .lock-btn[hidden] {
+            display: none !important;
+        }
+
+        /* ==============================
+           PAYMENT INFO PICKER
+        ============================== */
+        .picker-content {
+            max-width: 820px;
+        }
+
+        .picker-body {
+            padding: 26px 28px;
+            background: #f7f9fa;
+        }
+
+        .picker-body>p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 16px;
+            line-height: 1.55;
+        }
+
+        .picker-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .picker-option {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+
+        .picker-option:hover {
+            border-color: #c9dce5;
+        }
+
+        .picker-option.selected {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(199, 154, 69, .18);
+        }
+
+        .picker-option input {
+            margin-top: 3px;
+            accent-color: var(--blue);
+        }
+
+        .picker-option .opt-title {
+            font-weight: 700;
+            color: #173d50;
+            font-size: 14px;
+        }
+
+        .picker-option .opt-sub {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 3px;
+            line-height: 1.5;
+        }
+
+        .picker-preview-title {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: #71818a;
+            margin-bottom: 8px;
+        }
+
+        .picker-preview {
+            background: #fff;
+            border: 1px solid #d4e5eb;
+            border-radius: 9px;
+            padding: 16px 18px;
+            font-size: 13px;
+            line-height: 1.65;
+            color: #33474f;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 280px;
+            overflow: auto;
+        }
+
+        .picker-preview strong {
+            color: #173d50;
+        }
+
+        .picker-loading {
+            color: var(--muted);
+            font-size: 13px;
+            padding: 18px 0;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 26px;
+            transform: translate(-50%, 20px);
+            background: var(--blue-dark);
+            color: #fff;
+            padding: 13px 20px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(4, 28, 40, .3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+            z-index: 2000;
+            max-width: calc(100vw - 32px);
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .toast.error {
+            background: #8c1d18;
+        }
+
+        @media (max-width: 700px) {
+            .toolbar-row {
+                flex-direction: column;
+            }
+
+            .header {
+                height: auto;
+                min-height: 76px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+        }
     </style>
 
 </head>
@@ -1148,6 +1623,21 @@ color: #18794e;
 
             </div>
 
+        </div>
+
+        <div class="header-access">
+            <span class="access-badge level-3" id="accessBadge" title="Your access level">
+                <span class="dot"></span><span id="accessBadgeText">Access: …</span>
+            </span>
+            <label class="demo-access" id="demoAccessWrap" hidden>
+                Demo level
+                <select id="demoAccessSelect"
+                    title="Demo only — in production the level comes from your login (/api/me)">
+                    <option value="1">1 — View only</option>
+                    <option value="2">2 — Send payment email</option>
+                    <option value="3" selected>3 — Full edit</option>
+                </select>
+            </label>
         </div>
 
     </header>
@@ -1188,9 +1678,7 @@ color: #18794e;
                     Total Teams
                 </div>
 
-                <div
-                    class="stat-value"
-                    id="totalTeams">
+                <div class="stat-value" id="totalTeams">
                     0
                 </div>
 
@@ -1203,9 +1691,7 @@ color: #18794e;
                     Pending
                 </div>
 
-                <div
-                    class="stat-value"
-                    id="pendingTeams">
+                <div class="stat-value" id="pendingTeams">
                     0
                 </div>
 
@@ -1218,9 +1704,7 @@ color: #18794e;
                     Completed
                 </div>
 
-                <div
-                    class="stat-value"
-                    id="completedTeams">
+                <div class="stat-value" id="completedTeams">
                     0
                 </div>
 
@@ -1233,22 +1717,42 @@ color: #18794e;
 
         <div class="toolbar">
 
-            <input
-                class="search"
-                id="search"
-                type="text"
-                placeholder="Search delegation or institution..." style="color: var(--gold);">
+            <div class="toolbar-row">
+                <input class="search" id="search" type="text" placeholder="Search delegation or institution..."
+                    style="color: var(--gold);">
+                <button type="button" class="export-btn" id="exportCsvButton"
+                    title="Download the visible teams as a CSV (opens in Excel)">Export CSV</button>
+            </div>
 
         </div>
 
 
-        <!-- TEAMS -->
+        <!-- TEAMS (Excel-style sheet) -->
 
-        <div
-            class="team-grid"
-            id="teamGrid">
-
+        <div class="sheet-wrap" id="teamSheetWrap">
+            <table class="sheet" aria-label="Registered teams">
+                <thead>
+                    <tr>
+                        <th class="row-num-head"></th>
+                        <th>#</th>
+                        <th>Delegation</th>
+                        <th>Institution</th>
+                        <th>Head Delegate</th>
+                        <th>Payment</th>
+                        <th>Date / Deadline</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="teamGridBody">
+                    <tr class="sheet-empty">
+                        <td colspan="9">Loading teams…</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
+        <!-- Kept for compatibility: older admin.js code rendered into #teamGrid -->
+        <div id="teamGrid" hidden></div>
 
 
     </main>
@@ -1259,9 +1763,7 @@ color: #18794e;
          TEAM MODAL
     ======================================= -->
 
-    <div
-        class="modal"
-        id="teamModal">
+    <div class="modal" id="teamModal">
 
         <div class="modal-content">
 
@@ -1280,9 +1782,7 @@ color: #18794e;
 
                 </div>
 
-                <button
-                    class="close"
-                    onclick="closeModal()">
+                <button class="close" onclick="closeModal()">
 
                     ×
 
@@ -1310,9 +1810,7 @@ color: #18794e;
                                 Name
                             </label>
 
-                            <input
-                                id="advisorName"
-                                type="text">
+                            <input id="advisorName" type="text">
 
                         </div>
 
@@ -1323,9 +1821,7 @@ color: #18794e;
                                 Email
                             </label>
 
-                            <input
-                                id="advisorEmail"
-                                type="email">
+                            <input id="advisorEmail" type="email">
 
                         </div>
 
@@ -1336,9 +1832,7 @@ color: #18794e;
                                 Phone
                             </label>
 
-                            <input
-                                id="advisorPhone"
-                                type="text">
+                            <input id="advisorPhone" type="text">
 
                         </div>
 
@@ -1363,9 +1857,7 @@ color: #18794e;
                                 Institution Name
                             </label>
 
-                            <input
-                                id="institutionName"
-                                type="text">
+                            <input id="institutionName" type="text">
 
                         </div>
 
@@ -1376,9 +1868,7 @@ color: #18794e;
                                 City
                             </label>
 
-                            <input
-                                id="institutionCity"
-                                type="text">
+                            <input id="institutionCity" type="text">
 
                         </div>
 
@@ -1389,9 +1879,7 @@ color: #18794e;
                                 Country
                             </label>
 
-                            <input
-                                id="institutionCountry"
-                                type="text">
+                            <input id="institutionCountry" type="text">
 
                         </div>
 
@@ -1416,9 +1904,7 @@ color: #18794e;
                                 Delegation Name
                             </label>
 
-                            <input
-                                id="delegationName"
-                                type="text">
+                            <input id="delegationName" type="text">
 
                         </div>
 
@@ -1476,9 +1962,7 @@ color: #18794e;
                                 Name
                             </label>
 
-                            <input
-                                id="headName"
-                                type="text">
+                            <input id="headName" type="text">
 
                         </div>
 
@@ -1489,9 +1973,7 @@ color: #18794e;
                                 Committee
                             </label>
 
-                            <input
-                                id="headCommittee"
-                                type="text">
+                            <input id="headCommittee" type="text">
 
                         </div>
 
@@ -1502,9 +1984,7 @@ color: #18794e;
                                 Email
                             </label>
 
-                            <input
-                                id="headEmail"
-                                type="email">
+                            <input id="headEmail" type="email">
 
                         </div>
 
@@ -1515,9 +1995,7 @@ color: #18794e;
                                 Phone
                             </label>
 
-                            <input
-                                id="headPhone"
-                                type="text">
+                            <input id="headPhone" type="text">
 
                         </div>
 
@@ -1557,9 +2035,7 @@ color: #18794e;
                                 1st Preference
                             </label>
 
-                            <input
-                                id="country1"
-                                type="text">
+                            <input id="country1" type="text">
 
                         </div>
 
@@ -1570,9 +2046,7 @@ color: #18794e;
                                 2nd Preference
                             </label>
 
-                            <input
-                                id="country2"
-                                type="text">
+                            <input id="country2" type="text">
 
                         </div>
 
@@ -1599,12 +2073,7 @@ color: #18794e;
                                     Payment Amount
                                 </label>
 
-                                <input
-                                    id="money"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="0">
+                                <input id="money" type="number" min="0" step="0.01" placeholder="0">
 
                             </div>
 
@@ -1644,9 +2113,7 @@ color: #18794e;
                                     Payment Deadline
                                 </label>
 
-                                <input
-                                    id="deadline"
-                                    type="datetime-local">
+                                <input id="deadline" type="datetime-local">
 
                             </div>
 
@@ -1664,38 +2131,30 @@ color: #18794e;
 
             <div class="modal-footer">
 
-                <button
-                    class="save-btn"
-                    id="saveButton">
+                <p class="access-note" id="accessNote"></p>
+
+                <button class="save-btn" id="saveButton">
 
                     Save Changes
 
                 </button>
 
 
-                <button
-                    class="payment-email-btn"
-                    id="paymentEmailButton"
-                    type="button">
+                <button class="payment-email-btn" id="paymentEmailButton" type="button">
 
                     Send Payment Email
 
                 </button>
 
 
-                <button
-                    class="payment-completed-btn"
-                    id="paymentCompletedButton"
-                    type="button">
+                <button class="payment-completed-btn" id="paymentCompletedButton" type="button">
 
                     Confirm Payment Received
 
                 </button>
 
 
-                <button
-                    class="complete-btn"
-                    id="completeButton">
+                <button class="complete-btn" id="completeButton">
 
                     Complete Registration ✓
 
@@ -1708,6 +2167,47 @@ color: #18794e;
     </div>
 
 
+
+
+    <!-- ======================================
+         PAYMENT INFORMATION PICKER
+         (choose WHICH payment info to send, then preview, then send)
+    ======================================= -->
+
+    <div class="modal" id="paymentInfoModal">
+        <div class="modal-content picker-content">
+
+            <div class="modal-header">
+                <div>
+                    <h2>Select Payment Information</h2>
+                    <p id="pickerSubtitle">Choose which payment details to include in the email</p>
+                </div>
+                <button class="close" type="button" onclick="closePaymentPicker()">×</button>
+            </div>
+
+            <div class="picker-body">
+                <p>Select one payment method below. Only the selected payment information will be included in the email
+                    sent to this delegation — please check the preview before sending.</p>
+
+                <div class="picker-list" id="paymentInfoList">
+                    <div class="picker-loading">Loading payment information…</div>
+                </div>
+
+                <div class="picker-preview-title">Email preview</div>
+                <div class="picker-preview" id="paymentEmailPreview">Select a payment method to preview the email.</div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="save-btn" type="button" onclick="closePaymentPicker()">Cancel</button>
+                <button class="payment-email-btn" id="confirmSendPaymentButton" type="button" disabled>
+                    Send Payment Email
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="./src/admin.js"></script>
 
