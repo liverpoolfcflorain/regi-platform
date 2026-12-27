@@ -62,6 +62,16 @@ if (!form) {
             }
             sessionStorage.setItem("acmun_access_token", loginData.accessToken);
 
+            // Save the user's access level so admin.html can show/hide controls:
+            //   2 = can send payment emails, 3 = can also edit/change everything.
+            // The backend still enforces this on every request (403 if not allowed).
+            const accessLevel =
+                loginData.accessLevel ?? loginData.access_level ??
+                loginData.user?.accessLevel ?? loginData.user?.access_level;
+            if (accessLevel != null) {
+                sessionStorage.setItem("acmun_access_level", String(accessLevel));
+            }
+
             // Login successful.
             window.location.replace("/admin.html");
 
