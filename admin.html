@@ -1342,98 +1342,6 @@
         /* ==============================
            ACCESS LEVEL BADGE / HEADER
         ============================== */
-        .header-access {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
-        .access-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 7px 13px;
-            border-radius: 999px;
-            border: 1px solid rgba(244, 223, 173, .65);
-            color: var(--gold-light);
-            background: rgba(255, 255, 255, .08);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .3px;
-            white-space: nowrap;
-        }
-
-        .access-badge .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #7ee2a8;
-        }
-
-        .access-badge.level-2 .dot {
-            background: #ffd166;
-        }
-
-        .access-badge.level-1 .dot {
-            background: #9db4c0;
-        }
-
-        .demo-access {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            color: rgba(255, 255, 255, .75);
-        }
-
-        .demo-access select {
-            background: rgba(255, 255, 255, .12);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, .35);
-            border-radius: 6px;
-            padding: 5px 7px;
-            font-size: 12px;
-        }
-
-        .demo-access select option {
-            color: #111;
-        }
-
-        .export-btn {
-            background: #fff;
-            color: var(--blue-dark);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px 16px;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .export-btn:hover {
-            border-color: var(--gold);
-        }
-
-        .toolbar-row {
-            display: flex;
-            gap: 10px;
-            align-items: stretch;
-        }
-
-        .toolbar-row .search {
-            flex: 1;
-        }
-
-        .access-note {
-            font-size: 12px;
-            color: var(--muted);
-            margin: 0;
-            flex-basis: 100%;
-        }
-
         .access-note strong {
             color: var(--blue-dark);
         }
@@ -1624,22 +1532,6 @@
             </div>
 
         </div>
-
-        <div class="header-access">
-            <span class="access-badge level-3" id="accessBadge" title="Your access level">
-                <span class="dot"></span><span id="accessBadgeText">Access: …</span>
-            </span>
-            <label class="demo-access" id="demoAccessWrap" hidden>
-                Demo level
-                <select id="demoAccessSelect"
-                    title="Demo only — in production the level comes from your login (/api/me)">
-                    <option value="1">1 — View only</option>
-                    <option value="2">2 — Send payment email</option>
-                    <option value="3" selected>3 — Full edit</option>
-                </select>
-            </label>
-        </div>
-
     </header>
 
 
