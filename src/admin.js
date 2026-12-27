@@ -688,6 +688,15 @@ async function openPaymentPicker() {
 }
 
 function paymentMethodSummary(m) {
+    // Backend methods carry rows[] — summarise holder + bank + number from them.
+    if (Array.isArray(m.raw?.rows) && m.raw.rows.length) {
+        const pick = (needle) => m.raw.rows.find(r => String(r.label || "").toLowerCase().includes(needle))?.value;
+        const holder = pick("account holder") || pick("account title") || "";
+        const bank = pick("bank name") || pick("bank") || "";
+        const num = pick("iban") || pick("account number") || pick("beneficiary customer") || "";
+        const parts = [holder, bank, num].filter(Boolean);
+        if (parts.length) return parts.join(" · ");
+    }
     const parts = [];
     if (m.bankName) parts.push(m.bankName);
     if (m.accountName) parts.push(`Account: ${m.accountName}`);
@@ -735,6 +744,10 @@ function renderPaymentPreview() {
 }
 
 function paymentMethodDetailsText(m) {
+    if (Array.isArray(m.raw?.rows) && m.raw.rows.length) {
+        const rowsText = m.raw.rows.map(r => `${r.label}: ${r.value}`).join("\n");
+        return m.raw.details ? `${rowsText}\n${m.raw.details}` : rowsText;
+    }
     if (m.raw && (m.raw.details || m.raw.instructions)) return m.raw.details || m.raw.instructions;
     const parts = [];
     if (m.bankName) parts.push(`Bank: ${m.bankName}`);
