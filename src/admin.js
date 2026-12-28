@@ -265,7 +265,7 @@ function renderTeams(filtered = registrations) {
     }
 
     if (!filtered.length) {
-        body.innerHTML = `<tr class="sheet-empty"><td colspan="21">No registrations found.</td></tr>`;
+        body.innerHTML = `<tr class="sheet-empty"><td colspan="12">No registrations found.</td></tr>`;
         updateSheetStatus();
         return;
     }
@@ -278,8 +278,8 @@ function renderTeams(filtered = registrations) {
         const statusClass = status === "Completed" ? "completed" : "pending";
         const dirty = isRegistrationDirty(registration.id);
         const delegates = Array.isArray(registration.delegates) ? registration.delegates : [];
-        const delegateCount = registration.number_of_delegates ?? delegates.length;
 
+        const statusSlug = String(status).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         const mainRow = `
         <tr class="team-row${dirty ? " row-dirty" : ""}" data-id="${escapeAttribute(registration.id)}">
             <td class="row-num">${index + 1}</td>
@@ -288,27 +288,13 @@ function renderTeams(filtered = registrations) {
             ${cellInput(registration, "institution_name")}
             ${cellInput(registration, "institution_city")}
             ${cellInput(registration, "institution_country")}
-            ${cellInput(registration, "head_delegate_name")}
-            ${cellInput(registration, "head_delegate_committee")}
-            ${cellInput(registration, "head_delegate_email")}
-            ${cellInput(registration, "head_delegate_phone")}
             ${cellInput(registration, "staff_advisor_name")}
             ${cellInput(registration, "staff_advisor_email")}
             ${cellInput(registration, "staff_advisor_phone")}
-            <td>${delegateCount}</td>
-            ${cellInput(registration, "country_preference_1")}
-            ${cellInput(registration, "country_preference_2")}
-            ${cellInput(registration, "money", "cell-payment", "number")}
-            <td><select class="cell-input" data-field="status" data-reg-id="${escapeAttribute(registration.id)}">
-                ${["Pending", "Payment Pending", "Confirmed", "Completed"].map(s =>
-                    `<option value="${s}"${s === status ? " selected" : ""}>${s}</option>`).join("")}
-            </select></td>
-            ${cellInput(registration, "deadline", "", "datetime-local", deadlineToLocal(registration.deadline))}
             <td>${formatDate(registration.created_at)}</td>
+            <td><span class="status-pill status-${statusSlug}">${escapeHTML(status)}</span></td>
             <td class="cell-actions">
-                <button type="button" class="mini-btn" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open</button>
-                <button type="button" class="mini-btn primary" data-action="send-payment" data-reg-id="${escapeAttribute(registration.id)}">Send Payment Email</button>
-                <button type="button" class="mini-btn" data-action="confirm-payment" data-reg-id="${escapeAttribute(registration.id)}">Confirm Payment</button>
+                <button type="button" class="mini-btn primary" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open Card</button>
             </td>
         </tr>`;
 
@@ -316,11 +302,10 @@ function renderTeams(filtered = registrations) {
         <tr class="delegate-row" data-id="${escapeAttribute(registration.id)}">
             <td class="row-num" title="Delegate">↳</td>
             <td>D${dIndex + 1}</td>
-            <td colspan="2">${cellInput(registration, "delegate_name", "", "text", delegate.delegate_name || "", delegate.id)}</td>
-            <td colspan="4">${cellInput(registration, "delegate_committee", "", "text", delegate.delegate_committee || "", delegate.id)}</td>
-            <td colspan="3">${cellInput(registration, "delegate_email", "", "text", delegate.delegate_email || "", delegate.id)}</td>
-            <td colspan="2">${cellInput(registration, "delegate_phone", "", "text", delegate.delegate_phone || "", delegate.id)}</td>
-            <td colspan="7" style="color:#82919a;">Allotment: ${cellInput(registration, "allotment", "", "text", delegate.allotment || "", delegate.id)}</td>
+            ${delegateCell(registration, delegate, "delegate_name", 3, "Name")}
+            ${delegateCell(registration, delegate, "delegate_committee", 3, "Committee")}
+            ${delegateCell(registration, delegate, "allotment", 3, "Allotment")}
+            <td class="cell-actions"><button type="button" class="mini-btn" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open</button></td>
         </tr>`).join("");
 
         return mainRow + delegateRows;
@@ -336,6 +321,12 @@ function cellInput(registration, field, cls = "", type = "text", valueOverride =
     const dirty = isCellDirty(registration.id, field, delegateId);
     const typeAttr = type === "number" ? ` type="number" min="0" step="0.01"` : ` type="${type}"`;
     return `<td class="${cls}${dirty ? " cell-dirty" : ""}"><input class="cell-input"${typeAttr} data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}"${delegateId ? ` data-delegate-id="${escapeAttribute(delegateId)}"` : ""} value="${escapeAttribute(value)}"></td>`;
+}
+
+
+function delegateCell(registration, delegate, field, colspan, label) {
+    const dirty = isCellDirty(registration.id, field, delegate.id);
+    return `<td colspan="${colspan}" class="${dirty ? "cell-dirty" : ""}"><span class="delegate-label">${label}</span><input class="cell-input" type="text" data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}" data-delegate-id="${escapeAttribute(delegate.id)}" value="${escapeAttribute(delegate[field] || "")}"></td>`;
 }
 
 function bindSheetEvents(body) {
@@ -356,19 +347,20 @@ function bindSheetEvents(body) {
         input.addEventListener("click", (e) => e.stopPropagation());
     });
 
-    // Row action buttons (Open / Send Payment Email / Confirm Payment).
+    // Row action buttons open the card.
     body.querySelectorAll("[data-action]").forEach((btn) => {
         btn.addEventListener("click", async (e) => {
             e.stopPropagation();
-            const regId = btn.dataset.regId;
-            const action = btn.dataset.action;
-            if (action === "open") {
-                await openTeam(regId);
-            } else if (action === "send-payment") {
-                await openTeamForPayment(regId);
-            } else if (action === "confirm-payment") {
-                await confirmPaymentForRow(regId, btn);
-            }
+            await openTeam(btn.dataset.regId);
+        });
+    });
+
+    // Clicking a team row (or a delegate sub-row) opens the card, where
+    // payment information and the payment emails live.
+    body.querySelectorAll("tr[data-id]").forEach((row) => {
+        row.addEventListener("click", (e) => {
+            if (e.target.closest("input, select, textarea, button, a")) return;
+            openTeam(row.dataset.id);
         });
     });
 }
@@ -606,7 +598,17 @@ function populateEditor() {
         setValue("deadline", "");
     }
 
+    syncCardEmails();
+
     renderDelegates(registration.delegates || []);
+}
+
+
+function syncCardEmails() {
+    const headEmailEl = document.getElementById("cardHeadEmail");
+    const advisorEmailEl = document.getElementById("cardAdvisorEmail");
+    if (headEmailEl) headEmailEl.textContent = getValue("headEmail") || "—";
+    if (advisorEmailEl) advisorEmailEl.textContent = getValue("advisorEmail") || "—";
 }
 
 /* ==========================================================
@@ -901,27 +903,6 @@ async function saveAllChanges() {
 }
 
 /* ==========================================================
-   ROW PAYMENT ACTIONS (sheet buttons)
-========================================================== */
-
-async function openTeamForPayment(regId) {
-    // Load the full registration (with delegates) into currentRegistration
-    // so the payment picker + amount/deadline work exactly like the modal.
-    await openTeam(regId);
-    if (currentRegistration) openPaymentPicker();
-}
-
-async function confirmPaymentForRow(regId, btn) {
-    await openTeam(regId);
-    if (!currentRegistration) return;
-    try {
-        await sendPaymentCompletedEmail();
-    } finally {
-        closeModal();
-    }
-}
-
-/* ==========================================================
    PAYMENT INFORMATION PICKER
    Before sending, the admin must SELECT which payment
    information to send. Options come from the backend:
@@ -1097,7 +1078,7 @@ function renderPaymentPreview() {
         `${method.label}:`,
         paymentMethodDetailsText(method),
         ``,
-        `Please share your payment receipt with the ACMUN team once paid.`
+        `Please transfer the amount to the account above and attach the payment proof as a reply to this email.`
     ];
     previewEl.textContent = lines.join("\n");
 }
@@ -1235,6 +1216,10 @@ async function sendPaymentCompletedEmail() {
 }
 
 window.sendPaymentCompletedEmail = sendPaymentCompletedEmail;
+
+["headEmail", "advisorEmail"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", syncCardEmails);
+});
 
 /* ==========================================================
    SEARCH
