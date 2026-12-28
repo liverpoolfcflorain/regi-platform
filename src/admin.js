@@ -25,6 +25,17 @@ let selectedPaymentMethodId = null;
 let visibleRegistrations = [];
 let selectedRegistrationId = null;
 
+/*
+ * LOCAL DRAFT CACHE
+ * Every keystroke in the sheet is saved to localStorage under
+ * DRAFT_CACHE_KEY (per registration id) so edits survive a refresh
+ * and are kept in the browser until the window/tab is closed.
+ * NOTHING is sent to the server until "Save All Changes" is pressed
+ * (or a payment action button on a row is used).
+ */
+const DRAFT_CACHE_KEY = "acmun_sheet_drafts_v1";
+let sheetDrafts = {}; // { [registrationId]: { fields: {...}, delegates: { [delegateId]: {...} }, updatedAt } }
+
 /* ==========================================================
    API HELPER
 ========================================================== */
@@ -75,6 +86,11 @@ function canEdit() {
     return accessLevel >= 3;
 }
 
+// Level 2+ may change the Payment & Status fields (amount, status, deadline).
+function canEditPayment() {
+    return accessLevel >= 2;
+}
+
 function accessLevelLabel(level = accessLevel) {
     if (level >= 3) return "Level 3 — Full edit";
     if (level >= 2) return "Level 2 — Send payment email";
@@ -87,8 +103,6 @@ function accessLevelLabel(level = accessLevel) {
  *  2. sessionStorage "acmun_access_level" (saved at login from the login response)
  *  3. the "access_level" / "accessLevel" claim inside the JWT itself
  * If none are available we default to Level 1 (view only) — safe by default.
- * The header "Demo level" switch appears automatically in that case so you
- * can test the UI; remove it once your backend returns the level.
  */
 async function loadAccessLevel() {
     // 1) Ask the backend who this user is.
@@ -126,10 +140,9 @@ async function loadAccessLevel() {
         return;
     }
 
-    // Nothing found: view-only + show the demo switch so the UI can be tested.
+    // Nothing found: default to view-only (Level 1). The real level
+    // comes from your login / GET /api/me — no demo switch in production.
     accessLevel = 1;
-    const demoWrap = document.getElementById("demoAccessWrap");
-    if (demoWrap) demoWrap.hidden = false;
     applyAccessLevel();
 }
 
@@ -153,46 +166,28 @@ function accessLevelFromJwt(token) {
 }
 
 function applyAccessLevel() {
-    // Header badge
-    const badge = document.getElementById("accessBadge");
-    const badgeText = document.getElementById("accessBadgeText");
-    if (badge) badge.className = `access-badge level-${accessLevel}`;
-    if (badgeText) badgeText.textContent = `Access: ${accessLevelLabel()}`;
-
-    const demoSelect = document.getElementById("demoAccessSelect");
-    if (demoSelect) demoSelect.value = String(accessLevel);
-
-    // Modal footer buttons + note
-    const saveBtn = document.getElementById("saveButton");
-    const completeBtn = document.getElementById("completeButton");
-    const paymentEmailBtn = document.getElementById("paymentEmailButton");
-    const paymentCompletedBtn = document.getElementById("paymentCompletedButton");
-    const note = document.getElementById("accessNote");
+    // Everything is always visible; access is enforced silently.
+    // Level 2+: can use all four buttons + edit Payment & Status fields.
+    // Level 3: can also edit every other field.
     const editor = document.querySelector("#teamModal .editor");
-
-    const edit = canEdit();
     const send = canSendPaymentEmail();
-
-    if (saveBtn) { saveBtn.hidden = !edit; saveBtn.disabled = !edit; }
-    if (completeBtn) { completeBtn.hidden = !edit; completeBtn.disabled = !edit; }
-    if (paymentCompletedBtn) { paymentCompletedBtn.hidden = !edit; paymentCompletedBtn.disabled = !edit; }
-    if (paymentEmailBtn) { paymentEmailBtn.hidden = !send; paymentEmailBtn.disabled = !send; }
-
-    if (note) {
-        note.innerHTML = edit
-            ? `<strong>Level 3:</strong> you can edit and change everything, and send payment emails.`
-            : send
-                ? `<strong>Level 2:</strong> you can view registrations and send payment emails. Editing is disabled — fields are read-only.`
-                : `<strong>Level 1:</strong> view only. Ask an admin for Level 2 (send payment email) or Level 3 (edit) access.`;
-    }
+    const edit = canEdit();
 
     if (editor) editor.classList.toggle("readonly", !edit);
 
-    // Disable every editor input when the user cannot edit (Level 1 & 2).
+    const paymentFields = new Set(["money", "status", "deadline"]);
     document.querySelectorAll("#teamModal .editor input, #teamModal .editor select, #teamModal .editor textarea")
-        .forEach((el) => { el.disabled = !edit; });
+        .forEach((el) => {
+            el.disabled = paymentFields.has(el.id) ? !send : !edit;
+        });
 
-    // Export is harmless for any signed-in admin; keep it available at Level 2+.
+    // Sheet cells: payment cells follow the lower tier, the rest Level 3.
+    document.querySelectorAll("#teamGridBody .cell-input").forEach((el) => {
+        const field = el.dataset.field || "";
+        const isPaymentField = paymentFields.has(field);
+        el.disabled = isPaymentField ? !send : !edit;
+    });
+
     const exportBtn = document.getElementById("exportCsvButton");
     if (exportBtn) exportBtn.hidden = accessLevel < 2;
 }
@@ -215,6 +210,7 @@ async function checkAdminAccess() {
 ========================================================== */
 
 async function loadRegistrations() {
+    loadSheetDrafts();
     try {
         const result = await apiRequest("/registrations");
 
@@ -262,7 +258,6 @@ function renderTeams(filtered = registrations) {
     visibleRegistrations = filtered;
     const body = document.getElementById("teamGridBody");
 
-    // Fallback: if the sheet table is missing, render into the old #teamGrid.
     if (!body) {
         const grid = document.getElementById("teamGrid");
         if (grid) grid.innerHTML = `<div class="empty">No registrations found.</div>`;
@@ -270,34 +265,235 @@ function renderTeams(filtered = registrations) {
     }
 
     if (!filtered.length) {
-        body.innerHTML = `<tr class="sheet-empty"><td colspan="9">No registrations found.</td></tr>`;
+        body.innerHTML = `<tr class="sheet-empty"><td colspan="21">No registrations found.</td></tr>`;
+        updateSheetStatus();
         return;
     }
 
-    body.innerHTML = filtered.map((registration, index) => {
+    // Merge server rows with the local draft cache (unsaved edits win).
+    const rows = filtered.map((registration) => mergeDraft(registration));
+
+    body.innerHTML = rows.map((registration, index) => {
         const status = registration.status || "Pending";
         const statusClass = status === "Completed" ? "completed" : "pending";
-        const isSelected = String(registration.id) === String(selectedRegistrationId);
+        const dirty = isRegistrationDirty(registration.id);
+        const delegates = Array.isArray(registration.delegates) ? registration.delegates : [];
+        const delegateCount = registration.number_of_delegates ?? delegates.length;
 
-        return `
-        <tr class="team-row${isSelected ? " selected" : ""}"
-            data-id="${escapeAttribute(registration.id)}"
-            title="Click to open">
+        const mainRow = `
+        <tr class="team-row${dirty ? " row-dirty" : ""}" data-id="${escapeAttribute(registration.id)}">
             <td class="row-num">${index + 1}</td>
             <td>${String(index + 1).padStart(2, "0")}</td>
-            <td class="cell-delegation" title="${escapeAttribute(registration.delegation_name)}">${escapeHTML(registration.delegation_name)}</td>
-            <td title="${escapeAttribute(registration.institution_name)}">${escapeHTML(registration.institution_name)}</td>
-            <td title="${escapeAttribute(registration.head_delegate_name)}">${escapeHTML(registration.head_delegate_name)}</td>
-            <td class="cell-payment">${registration.money ?? 0}</td>
-            <td>${formatDate(registration.created_at)}${registration.deadline ? `<br><span style="color:#9a6700;font-size:11px;">Deadline: ${formatDateTime(registration.deadline)}</span>` : ""}</td>
-            <td><span class="status ${statusClass}">${escapeHTML(status)}</span></td>
-            <td class="cell-action">Open ›</td>
+            ${cellInput(registration, "delegation_name", "cell-delegation")}
+            ${cellInput(registration, "institution_name")}
+            ${cellInput(registration, "institution_city")}
+            ${cellInput(registration, "institution_country")}
+            ${cellInput(registration, "head_delegate_name")}
+            ${cellInput(registration, "head_delegate_committee")}
+            ${cellInput(registration, "head_delegate_email")}
+            ${cellInput(registration, "head_delegate_phone")}
+            ${cellInput(registration, "staff_advisor_name")}
+            ${cellInput(registration, "staff_advisor_email")}
+            ${cellInput(registration, "staff_advisor_phone")}
+            <td>${delegateCount}</td>
+            ${cellInput(registration, "country_preference_1")}
+            ${cellInput(registration, "country_preference_2")}
+            ${cellInput(registration, "money", "cell-payment", "number")}
+            <td><select class="cell-input" data-field="status" data-reg-id="${escapeAttribute(registration.id)}">
+                ${["Pending", "Payment Pending", "Confirmed", "Completed"].map(s =>
+                    `<option value="${s}"${s === status ? " selected" : ""}>${s}</option>`).join("")}
+            </select></td>
+            ${cellInput(registration, "deadline", "", "datetime-local", deadlineToLocal(registration.deadline))}
+            <td>${formatDate(registration.created_at)}</td>
+            <td class="cell-actions">
+                <button type="button" class="mini-btn" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open</button>
+                <button type="button" class="mini-btn primary" data-action="send-payment" data-reg-id="${escapeAttribute(registration.id)}">Send Payment Email</button>
+                <button type="button" class="mini-btn" data-action="confirm-payment" data-reg-id="${escapeAttribute(registration.id)}">Confirm Payment</button>
+            </td>
         </tr>`;
+
+        const delegateRows = delegates.map((delegate, dIndex) => `
+        <tr class="delegate-row" data-id="${escapeAttribute(registration.id)}">
+            <td class="row-num" title="Delegate">↳</td>
+            <td>D${dIndex + 1}</td>
+            <td colspan="2">${cellInput(registration, "delegate_name", "", "text", delegate.delegate_name || "", delegate.id)}</td>
+            <td colspan="4">${cellInput(registration, "delegate_committee", "", "text", delegate.delegate_committee || "", delegate.id)}</td>
+            <td colspan="3">${cellInput(registration, "delegate_email", "", "text", delegate.delegate_email || "", delegate.id)}</td>
+            <td colspan="2">${cellInput(registration, "delegate_phone", "", "text", delegate.delegate_phone || "", delegate.id)}</td>
+            <td colspan="7" style="color:#82919a;">Allotment: ${cellInput(registration, "allotment", "", "text", delegate.allotment || "", delegate.id)}</td>
+        </tr>`).join("");
+
+        return mainRow + delegateRows;
     }).join("");
 
-    body.querySelectorAll(".team-row").forEach(row => {
-        row.addEventListener("click", () => openTeam(row.dataset.id));
+    applyAccessLevel();
+    bindSheetEvents(body);
+    updateSheetStatus();
+}
+
+function cellInput(registration, field, cls = "", type = "text", valueOverride = null, delegateId = null) {
+    const value = valueOverride !== null ? valueOverride : (registration[field] ?? "");
+    const dirty = isCellDirty(registration.id, field, delegateId);
+    const typeAttr = type === "number" ? ` type="number" min="0" step="0.01"` : ` type="${type}"`;
+    return `<td class="${cls}${dirty ? " cell-dirty" : ""}"><input class="cell-input"${typeAttr} data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}"${delegateId ? ` data-delegate-id="${escapeAttribute(delegateId)}"` : ""} value="${escapeAttribute(value)}"></td>`;
+}
+
+function bindSheetEvents(body) {
+    // Typing in any cell writes to the LOCAL draft cache only.
+    body.querySelectorAll(".cell-input").forEach((input) => {
+        input.addEventListener("input", () => {
+            const regId = input.dataset.regId;
+            const field = input.dataset.field;
+            const delegateId = input.dataset.delegateId || null;
+            setDraftValue(regId, field, input.value, delegateId);
+            const td = input.closest("td");
+            if (td) td.classList.toggle("cell-dirty", isCellDirty(regId, field, delegateId));
+            const row = input.closest("tr");
+            if (row) row.classList.toggle("row-dirty", isRegistrationDirty(regId));
+            updateSheetStatus();
+        });
+        // Clicking a cell must not trigger row actions.
+        input.addEventListener("click", (e) => e.stopPropagation());
     });
+
+    // Row action buttons (Open / Send Payment Email / Confirm Payment).
+    body.querySelectorAll("[data-action]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const regId = btn.dataset.regId;
+            const action = btn.dataset.action;
+            if (action === "open") {
+                await openTeam(regId);
+            } else if (action === "send-payment") {
+                await openTeamForPayment(regId);
+            } else if (action === "confirm-payment") {
+                await confirmPaymentForRow(regId, btn);
+            }
+        });
+    });
+}
+
+/* ==========================================================
+   LOCAL DRAFT CACHE (browser-only until Save All Changes)
+========================================================== */
+
+function loadSheetDrafts() {
+    try {
+        sheetDrafts = JSON.parse(localStorage.getItem(DRAFT_CACHE_KEY) || "{}") || {};
+    } catch {
+        sheetDrafts = {};
+    }
+}
+
+function persistSheetDrafts() {
+    try {
+        localStorage.setItem(DRAFT_CACHE_KEY, JSON.stringify(sheetDrafts));
+    } catch (error) {
+        console.warn("Could not save local draft cache:", error);
+    }
+}
+
+function getDraft(regId) {
+    return sheetDrafts[String(regId)] || null;
+}
+
+function setDraftValue(regId, field, value, delegateId = null) {
+    const key = String(regId);
+    if (!sheetDrafts[key]) sheetDrafts[key] = { fields: {}, delegates: {}, updatedAt: null };
+    if (delegateId) {
+        const dKey = String(delegateId);
+        if (!sheetDrafts[key].delegates[dKey]) sheetDrafts[key].delegates[dKey] = {};
+        sheetDrafts[key].delegates[dKey][field] = value;
+    } else {
+        sheetDrafts[key].fields[field] = value;
+    }
+    sheetDrafts[key].updatedAt = new Date().toISOString();
+    persistSheetDrafts();
+}
+
+function serverRegistration(id) {
+    return registrations.find(r => String(r.id) === String(id)) || null;
+}
+
+function isCellDirty(regId, field, delegateId = null) {
+    const draft = getDraft(regId);
+    if (!draft) return false;
+    if (delegateId) {
+        const dDraft = draft.delegates?.[String(delegateId)];
+        if (!dDraft || !(field in dDraft)) return false;
+        const reg = serverRegistration(regId);
+        const delegate = (reg?.delegates || []).find(d => String(d.id) === String(delegateId));
+        return String(dDraft[field] ?? "") !== String(delegate?.[field] ?? "");
+    }
+    if (!(field in (draft.fields || {}))) return false;
+    const reg = serverRegistration(regId);
+    if (!reg) return false;
+    if (field === "deadline") {
+        const draftLocal = draft.fields[field] || "";
+        const serverLocal = deadlineToLocal(reg.deadline);
+        return draftLocal !== serverLocal;
+    }
+    return String(draft.fields[field] ?? "") !== String(reg[field] ?? "");
+}
+
+function isRegistrationDirty(regId) {
+    const draft = getDraft(regId);
+    if (!draft) return false;
+    const fields = Object.keys(draft.fields || {});
+    if (fields.some(f => isCellDirty(regId, f))) return true;
+    return Object.entries(draft.delegates || {}).some(([dId, dFields]) =>
+        Object.keys(dFields).some(f => isCellDirty(regId, f, dId)));
+}
+
+function dirtyRegistrationIds() {
+    return Object.keys(sheetDrafts).filter(id => isRegistrationDirty(id));
+}
+
+function mergeDraft(registration) {
+    const draft = getDraft(registration.id);
+    if (!draft) return registration;
+    const merged = { ...registration, ...(draft.fields || {}) };
+    if (Array.isArray(registration.delegates)) {
+        merged.delegates = registration.delegates.map(delegate => ({
+            ...delegate,
+            ...(draft.delegates?.[String(delegate.id)] || {})
+        }));
+    }
+    return merged;
+}
+
+function clearDraft(regId) {
+    delete sheetDrafts[String(regId)];
+    persistSheetDrafts();
+}
+
+function clearAllDrafts() {
+    sheetDrafts = {};
+    persistSheetDrafts();
+}
+
+function deadlineToLocal(deadline) {
+    if (!deadline) return "";
+    const date = new Date(deadline);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function updateSheetStatus() {
+    const statusEl = document.getElementById("sheetStatus");
+    const discardBtn = document.getElementById("discardButton");
+    const saveBtn = document.getElementById("saveAllButton");
+    const dirtyIds = dirtyRegistrationIds();
+    const count = dirtyIds.length;
+
+    if (discardBtn) discardBtn.disabled = count === 0;
+    if (saveBtn) saveBtn.disabled = count === 0;
+
+    if (statusEl) {
+        statusEl.innerHTML = count === 0
+            ? "All changes saved"
+            : `<span class="unsaved">${count} registration${count === 1 ? "" : "s"} with unsaved changes</span> — stored locally in this browser until you press Save All Changes`;
+    }
 }
 
 /* ==========================================================
@@ -504,13 +700,13 @@ function collectDelegateData() {
 }
 
 /* ==========================================================
-   SAVE BUTTON  (Level 3 only)
+   SAVE BUTTON
 ========================================================== */
 
 document.getElementById("saveButton").addEventListener("click", () => saveChanges(false));
 
 /* ==========================================================
-   COMPLETE BUTTON  (Level 3 only)
+   COMPLETE BUTTON
 ========================================================== */
 
 document.getElementById("completeButton").addEventListener("click", () => saveChanges(true));
@@ -522,8 +718,8 @@ document.getElementById("completeButton").addEventListener("click", () => saveCh
 async function saveChanges(complete = false) {
     if (!currentRegistration) return;
 
-    if (!canEdit()) {
-        showToast("Level 3 access is required to edit. Your current access is " + accessLevelLabel() + ".", true);
+    if (!canEditPayment()) {
+        showToast("You do not have permission to save these changes.", true);
         return;
     }
 
@@ -531,34 +727,197 @@ async function saveChanges(complete = false) {
         ? document.getElementById("completeButton")
         : document.getElementById("saveButton");
 
+    // Push modal field values into the local draft cache first, then save
+    // through the same path as the sheet's Save All Changes.
+    const modalFields = {
+        staff_advisor_name: getValue("advisorName"),
+        staff_advisor_email: getValue("advisorEmail"),
+        staff_advisor_phone: getValue("advisorPhone"),
+        institution_name: getValue("institutionName"),
+        institution_city: getValue("institutionCity"),
+        institution_country: getValue("institutionCountry"),
+        delegation_name: getValue("delegationName"),
+        number_of_delegates: Number(getValue("delegateCount")),
+        head_delegate_name: getValue("headName"),
+        head_delegate_committee: getValue("headCommittee"),
+        head_delegate_email: getValue("headEmail"),
+        head_delegate_phone: getValue("headPhone"),
+        country_preference_1: getValue("country1"),
+        country_preference_2: getValue("country2"),
+        money: Number(getValue("money")) || 0,
+        status: complete ? "Completed" : getValue("status"),
+        deadline: getValue("deadline") || ""
+    };
+    Object.entries(modalFields).forEach(([field, value]) =>
+        setDraftValue(currentRegistration.id, field, value));
+    (currentRegistration.delegates || []).forEach(delegate => {
+        const id = delegate.id;
+        const read = (elId) => document.getElementById(elId)?.value.trim() ?? "";
+        setDraftValue(currentRegistration.id, "delegate_name", read(`delegate-name-${id}`), id);
+        setDraftValue(currentRegistration.id, "delegate_committee", read(`delegate-committee-${id}`), id);
+        setDraftValue(currentRegistration.id, "allotment", read(`delegate-allotment-${id}`), id);
+        setDraftValue(currentRegistration.id, "delegate_email", read(`delegate-email-${id}`), id);
+        setDraftValue(currentRegistration.id, "delegate_phone", read(`delegate-phone-${id}`), id);
+    });
+
     button.disabled = true;
     button.textContent = complete ? "Completing..." : "Saving...";
 
     try {
-        const registration = collectRegistrationData();
-        if (complete) registration.status = "Completed";
-        const delegates = collectDelegateData();
-
-        await apiRequest(
-            `/admin/registrations/${encodeURIComponent(currentRegistration.id)}`,
-            {
-                method: "PUT",
-                body: JSON.stringify({ registration, delegates, complete })
-            }
-        );
-
+        const result = await saveRegistrationDraft(currentRegistration.id, complete);
         showToast(complete
             ? "Registration completed and allotment email sent."
             : "Changes saved successfully.");
-
         closeModal();
         await loadRegistrations();
+        return result;
     } catch (error) {
         console.error("SAVE ERROR:", error);
         showToast(error.message || "Unable to save changes.", true);
     } finally {
         button.disabled = false;
         button.textContent = complete ? "Complete Registration ✓" : "Save Changes";
+    }
+}
+
+/* ==========================================================
+   SAVE ONE REGISTRATION FROM ITS DRAFT
+   Level 3: full registration + delegates save.
+   Level 2: payment fields only (amount / status / deadline).
+========================================================== */
+
+async function saveRegistrationDraft(regId, complete = false) {
+    const serverReg = serverRegistration(regId);
+    const merged = mergeDraft(serverReg || { id: regId });
+    const draft = getDraft(regId);
+
+    if (!canEditPayment()) {
+        throw new Error("You do not have permission to save these changes.");
+    }
+
+    if (!canEdit()) {
+        // Payment-only save — nothing else is sent or changed.
+        const deadlineValue = merged.deadline || "";
+        const result = await apiRequest(
+            `/admin/registrations/${encodeURIComponent(regId)}/payment-details`,
+            {
+                method: "PUT",
+                body: JSON.stringify({
+                    money: Number(merged.money) || 0,
+                    status: complete ? "Completed" : (merged.status || "Pending"),
+                    deadline: deadlineValue ? new Date(deadlineValue).toISOString() : null
+                })
+            }
+        );
+        clearDraft(regId);
+        return result;
+    }
+
+    const registration = {
+        staff_advisor_name: merged.staff_advisor_name || "",
+        staff_advisor_email: merged.staff_advisor_email || "",
+        staff_advisor_phone: merged.staff_advisor_phone || "",
+        institution_name: merged.institution_name || "",
+        institution_city: merged.institution_city || "",
+        institution_country: merged.institution_country || "",
+        delegation_name: merged.delegation_name || "",
+        number_of_delegates: Number(merged.number_of_delegates) || (merged.delegates?.length || 0),
+        head_delegate_name: merged.head_delegate_name || "",
+        head_delegate_committee: merged.head_delegate_committee || "",
+        head_delegate_email: merged.head_delegate_email || "",
+        head_delegate_phone: merged.head_delegate_phone || "",
+        country_preference_1: merged.country_preference_1 || "",
+        country_preference_2: merged.country_preference_2 || "",
+        money: Number(merged.money) || 0,
+        status: complete ? "Completed" : (merged.status || "Pending"),
+        deadline: merged.deadline ? new Date(merged.deadline).toISOString() : null
+    };
+
+    const delegates = (merged.delegates || []).map(delegate => ({
+        id: delegate.id,
+        delegate_name: delegate.delegate_name || "",
+        delegate_committee: delegate.delegate_committee || "",
+        allotment: delegate.allotment || "",
+        delegate_email: delegate.delegate_email || "",
+        delegate_phone: delegate.delegate_phone || ""
+    }));
+
+    const result = await apiRequest(
+        `/admin/registrations/${encodeURIComponent(regId)}`,
+        {
+            method: "PUT",
+            body: JSON.stringify({ registration, delegates, complete })
+        }
+    );
+
+    clearDraft(regId);
+    return result;
+}
+
+/* ==========================================================
+   SAVE ALL CHANGES (sheet) — writes every local draft to the server
+========================================================== */
+
+async function saveAllChanges() {
+    const ids = dirtyRegistrationIds();
+    if (!ids.length) {
+        showToast("No unsaved changes to save.");
+        return;
+    }
+    if (!canEditPayment()) {
+        showToast("You do not have permission to save these changes.", true);
+        return;
+    }
+
+    const btn = document.getElementById("saveAllButton");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+
+    let saved = 0;
+    const failures = [];
+
+    try {
+        for (const id of ids) {
+            try {
+                await saveRegistrationDraft(id, false);
+                saved++;
+            } catch (error) {
+                console.error("SAVE ALL ERROR for", id, error);
+                failures.push(id);
+            }
+        }
+
+        if (saved) {
+            showToast(failures.length
+                ? `Saved ${saved} registration(s). ${failures.length} failed — their drafts are still kept locally.`
+                : `All changes saved (${saved} registration${saved === 1 ? "" : "s"}).`,
+                failures.length > 0);
+        } else {
+            showToast("Nothing could be saved. Your local drafts are still kept — please try again.", true);
+        }
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Save All Changes"; }
+        await loadRegistrations();
+    }
+}
+
+/* ==========================================================
+   ROW PAYMENT ACTIONS (sheet buttons)
+========================================================== */
+
+async function openTeamForPayment(regId) {
+    // Load the full registration (with delegates) into currentRegistration
+    // so the payment picker + amount/deadline work exactly like the modal.
+    await openTeam(regId);
+    if (currentRegistration) openPaymentPicker();
+}
+
+async function confirmPaymentForRow(regId, btn) {
+    await openTeam(regId);
+    if (!currentRegistration) return;
+    try {
+        await sendPaymentCompletedEmail();
+    } finally {
+        closeModal();
     }
 }
 
@@ -633,7 +992,7 @@ async function openPaymentPicker() {
         return;
     }
     if (!canSendPaymentEmail()) {
-        showToast("Level 2 access is required to send payment emails. Your current access is " + accessLevelLabel() + ".", true);
+        showToast("You do not have permission to send payment emails.", true);
         return;
     }
 
@@ -763,7 +1122,7 @@ function closePaymentPicker() {
 window.closePaymentPicker = closePaymentPicker;
 
 /* ==========================================================
-   SEND PAYMENT EMAIL  (Level 2+)
+   SEND PAYMENT EMAIL
    Sends the SELECTED paymentMethodId to the backend; the
    backend (SMTP) includes only that payment info in the email.
 ========================================================== */
@@ -817,7 +1176,7 @@ async function confirmSendPaymentEmail() {
 }
 
 /* ==========================================================
-   PAYMENT COMPLETED CONFIRMATION  (Level 3 only)
+   PAYMENT COMPLETED CONFIRMATION
 ========================================================== */
 
 const paymentCompletedButton = document.getElementById("paymentCompletedButton");
@@ -832,8 +1191,8 @@ async function sendPaymentCompletedEmail() {
         return;
     }
 
-    if (!canEdit()) {
-        showToast("Level 3 access is required to confirm payments. Your current access is " + accessLevelLabel() + ".", true);
+    if (!canEditPayment()) {
+        showToast("You do not have permission to confirm payments.", true);
         return;
     }
 
@@ -896,16 +1255,19 @@ document.getElementById("search").addEventListener("input", function () {
 });
 
 /* ==========================================================
-   EXPORT + DEMO ACCESS SWITCH
+   EXPORT
 ========================================================== */
 
 document.getElementById("exportCsvButton")?.addEventListener("click", exportVisibleToCsv);
 
-document.getElementById("demoAccessSelect")?.addEventListener("change", function () {
-    accessLevel = normalizeAccessLevel(this.value);
-    sessionStorage.setItem("acmun_access_level", String(accessLevel));
-    applyAccessLevel();
-    showToast("Demo access: " + accessLevelLabel());
+document.getElementById("saveAllButton")?.addEventListener("click", saveAllChanges);
+
+document.getElementById("discardButton")?.addEventListener("click", () => {
+    if (!dirtyRegistrationIds().length) return;
+    if (!window.confirm("Discard ALL unsaved local changes? This clears the browser draft cache.")) return;
+    clearAllDrafts();
+    renderTeams(visibleRegistrations.length ? visibleRegistrations : registrations);
+    showToast("Local drafts discarded. The sheet now shows the last saved server data.");
 });
 
 /* ==========================================================
