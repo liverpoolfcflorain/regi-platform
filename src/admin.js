@@ -264,23 +264,36 @@ function renderTeams(filtered = registrations) {
         return;
     }
 
-    if (!filtered.length) {
-        body.innerHTML = `<tr class="sheet-empty"><td colspan="12">No registrations found.</td></tr>`;
+    // Merge server rows with the local draft cache (unsaved edits win).
+    const rows = filtered.map((registration) => mergeDraft(registration));
+
+    // One row per delegation: Delegate 1, Delegate 2, ... become columns,
+    // as many as the largest team on screen needs.
+    const maxDelegates = rows.reduce((max, registration) =>
+        Math.max(max, Array.isArray(registration.delegates) ? registration.delegates.length : 0), 0);
+    buildSheetHeader(maxDelegates);
+    const totalColumns = 12 + maxDelegates;
+
+    if (!rows.length) {
+        body.innerHTML = `<tr class="sheet-empty"><td colspan="${totalColumns}">No registrations found.</td></tr>`;
         updateSheetStatus();
         return;
     }
 
-    // Merge server rows with the local draft cache (unsaved edits win).
-    const rows = filtered.map((registration) => mergeDraft(registration));
-
     body.innerHTML = rows.map((registration, index) => {
         const status = registration.status || "Pending";
-        const statusClass = status === "Completed" ? "completed" : "pending";
         const dirty = isRegistrationDirty(registration.id);
         const delegates = Array.isArray(registration.delegates) ? registration.delegates : [];
-
         const statusSlug = String(status).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        const mainRow = `
+
+        const delegateCells = Array.from({ length: maxDelegates }, (_, dIndex) => {
+            const delegate = delegates[dIndex];
+            return delegate
+                ? delegateColumnCell(registration, delegate)
+                : `<td class="delegate-cell-empty">—</td>`;
+        }).join("");
+
+        return `
         <tr class="team-row${dirty ? " row-dirty" : ""}" data-id="${escapeAttribute(registration.id)}">
             <td class="row-num">${index + 1}</td>
             <td>${String(index + 1).padStart(2, "0")}</td>
@@ -291,29 +304,52 @@ function renderTeams(filtered = registrations) {
             ${cellInput(registration, "staff_advisor_name")}
             ${cellInput(registration, "staff_advisor_email")}
             ${cellInput(registration, "staff_advisor_phone")}
+            ${delegateCells}
             <td>${formatDate(registration.created_at)}</td>
             <td><span class="status-pill status-${statusSlug}">${escapeHTML(status)}</span></td>
             <td class="cell-actions">
                 <button type="button" class="mini-btn primary" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open Card</button>
             </td>
         </tr>`;
-
-        const delegateRows = delegates.map((delegate, dIndex) => `
-        <tr class="delegate-row" data-id="${escapeAttribute(registration.id)}">
-            <td class="row-num" title="Delegate">↳</td>
-            <td>D${dIndex + 1}</td>
-            ${delegateCell(registration, delegate, "delegate_name", 3, "Name")}
-            ${delegateCell(registration, delegate, "delegate_committee", 3, "Committee")}
-            ${delegateCell(registration, delegate, "allotment", 3, "Allotment")}
-            <td class="cell-actions"><button type="button" class="mini-btn" data-action="open" data-reg-id="${escapeAttribute(registration.id)}">Open</button></td>
-        </tr>`).join("");
-
-        return mainRow + delegateRows;
     }).join("");
 
     applyAccessLevel();
     bindSheetEvents(body);
     updateSheetStatus();
+}
+
+function buildSheetHeader(maxDelegates) {
+    const headRow = document.getElementById("sheetHeadRow")
+        || document.querySelector("#teamSheetWrap thead tr");
+    if (!headRow) return;
+    const delegateHeads = Array.from({ length: maxDelegates }, (_, i) =>
+        `<th class="delegate-head">Delegate ${i + 1}</th>`).join("");
+    headRow.innerHTML = `
+        <th class="row-num-head"></th>
+        <th>#</th>
+        <th>Delegation</th>
+        <th>Institution</th>
+        <th>City</th>
+        <th>Country</th>
+        <th>Staff Advisor</th>
+        <th>Advisor Email</th>
+        <th>Advisor Phone</th>
+        ${delegateHeads}
+        <th>Registered</th>
+        <th>Status</th>
+        <th>Actions</th>`;
+}
+
+function delegateColumnCell(registration, delegate) {
+    const fieldInput = (field, label) => `
+            <div class="d-field">
+                <span class="d-label">${label}</span>
+                <input class="cell-input" type="text" data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}" data-delegate-id="${escapeAttribute(delegate.id)}" value="${escapeAttribute(delegate[field] || "")}">
+            </div>`;
+    const anyDirty = ["delegate_name", "delegate_committee", "allotment"]
+        .some(f => isCellDirty(registration.id, f, delegate.id));
+    return `<td class="delegate-cell${anyDirty ? " cell-dirty" : ""}"><div class="delegate-stack">${fieldInput("delegate_name", "Name")}${fieldInput("delegate_committee", "Committee")}${fieldInput("allotment", "Allotment")}
+        </div></td>`;
 }
 
 function cellInput(registration, field, cls = "", type = "text", valueOverride = null, delegateId = null) {
@@ -323,11 +359,6 @@ function cellInput(registration, field, cls = "", type = "text", valueOverride =
     return `<td class="${cls}${dirty ? " cell-dirty" : ""}"><input class="cell-input"${typeAttr} data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}"${delegateId ? ` data-delegate-id="${escapeAttribute(delegateId)}"` : ""} value="${escapeAttribute(value)}"></td>`;
 }
 
-
-function delegateCell(registration, delegate, field, colspan, label) {
-    const dirty = isCellDirty(registration.id, field, delegate.id);
-    return `<td colspan="${colspan}" class="${dirty ? "cell-dirty" : ""}"><span class="delegate-label">${label}</span><input class="cell-input" type="text" data-field="${escapeAttribute(field)}" data-reg-id="${escapeAttribute(registration.id)}" data-delegate-id="${escapeAttribute(delegate.id)}" value="${escapeAttribute(delegate[field] || "")}"></td>`;
-}
 
 function bindSheetEvents(body) {
     // Typing in any cell writes to the LOCAL draft cache only.
@@ -355,7 +386,7 @@ function bindSheetEvents(body) {
         });
     });
 
-    // Clicking a team row (or a delegate sub-row) opens the card, where
+    // Clicking a team row opens the card, where
     // payment information and the payment emails live.
     body.querySelectorAll("tr[data-id]").forEach((row) => {
         row.addEventListener("click", (e) => {
